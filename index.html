@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
+<title>CyberDoom: Guardia de Datos (Chile)</title>
+<link href="styles.css" rel="stylesheet"/>
+<link href="./favicon-64.png" rel="icon" type="image/png"/>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+<div class="brand">
+<span class="logo">🛡️</span>
+<div class="brand-text">
+<div class="title">CyberDoom</div>
+<div class="subtitle">Guardia de Datos — Empresa chilena (ficción)</div>
+</div>
+</div>
+<div class="top-actions"><button class="ghost" id="btnFullscreen">⛶</button>
+<button class="ghost" id="btnHelp">Controles</button>
+<button class="ghost" id="btnSettings">Ajustes</button>
+<button class="ghost hidden" id="btnReload">Actualizar</button></div>
+</header>
+<main class="main">
+<div class="stage">
+<canvas aria-label="Juego" height="540" id="game" width="960"></canvas>
+<!-- HUD -->
+<div aria-live="polite" class="hud hidden" id="hud" role="status">
+<div class="hud-left">
+<div class="hud-row"><span class="tag">Rol</span> <span id="hudRole">—</span></div>
+<div class="hud-row"><span class="tag">Nivel</span> <span id="hudLevel">—</span></div>
+<div class="hud-row"><span class="tag">Objetivo</span> <span id="hudObjective">—</span></div>
+</div>
+<div class="hud-center">
+<div aria-hidden="true" class="crosshair"></div>
+<div class="toast hidden" id="toast"></div>
+</div>
+<div class="hud-right">
+<div class="bars">
+<div class="bar">
+<div class="bar-label">Salud</div>
+<div class="bar-track"><div class="bar-fill" id="barHealth" style="width:100%"></div></div>
+</div>
+<div class="bar">
+<div class="bar-label">Energía</div>
+<div class="bar-track"><div class="bar-fill" id="barEnergy" style="width:100%"></div></div>
+</div>
+</div>
+<div class="hud-row small">
+<span class="tag">Puntaje</span> <span id="hudScore">0</span>
+</div>
+</div>
+</div>
+<!-- Overlay: Menú principal -->
+<div class="overlay" id="menu">
+<div class="panel">
+<h1>CyberDoom: Guardia de Datos</h1>
+<p class="muted">
+              Un juego <strong>defensivo</strong> de ficción: proteges los datos de una empresa chilena frente a sabotajes simulados.
+              No enseña técnicas reales de intrusión; el foco es <strong>respuesta a incidentes</strong> y <strong>seguridad</strong>.
+            </p>
+<div class="grid">
+<label class="row"><span>Nombre del jugador</span><input id="playerName" type="text" maxlength="20" placeholder="Ej: Matías" /></label>
+<div>
+<h2>Elige tu rol</h2>
+<div class="choices" id="roleChoices"></div>
+</div>
+<div>
+<h2>Elige dificultad</h2>
+<div class="choices" id="diffChoices"></div>
+</div>
+</div>
+<div class="actions">
+<button class="primary" id="btnPlay">Iniciar misión</button>
+<button class="ghost" id="btnLeaderboard">Tabla de puntajes</button>
+<button class="ghost hidden" id="btnInstall">Instalar</button></div>
+<div class="hint">
+              Consejo: haz clic en el juego para activar el <em>mouse look</em> (Pointer Lock).
+            </div><p class="muted small hidden" id="iosInstallHint">iPhone/iPad: para instalar, abre el menú de Safari y toca “Agregar a pantalla de inicio”.</p>
+</div>
+</div>
+<!-- Overlay: Briefing -->
+<div class="overlay hidden" id="briefing">
+<div class="panel">
+<h2 id="briefingTitle">Briefing</h2>
+<p class="muted" id="briefingText"></p>
+<div class="actions">
+<button class="primary" id="btnBriefingStart">Entrar</button>
+<button class="ghost" id="btnBriefingBack">Volver</button>
+</div>
+</div>
+</div>
+<!-- Overlay: Pausa -->
+<div class="overlay hidden" id="pause">
+<div class="panel">
+<h2>Pausa</h2>
+<p class="muted">Puedes continuar o abandonar la misión.</p>
+<div class="actions">
+<button class="primary" id="btnResume">Continuar</button>
+<button class="ghost" id="btnQuit">Salir al menú</button>
+</div>
+</div>
+</div>
+<!-- Overlay: Fin -->
+<div class="overlay hidden" id="gameover">
+<div class="panel">
+<h2 id="gameoverTitle">Resultado</h2>
+<p class="muted" id="gameoverText"></p>
+<div class="scorebox">
+<div><span class="tag">Puntaje</span> <span id="finalScore">0</span></div>
+<div><span class="tag">Tiempo</span> <span id="finalTime">0:00</span></div>
+<div><span class="tag">Amenazas neutralizadas</span> <span id="finalKills">0</span></div>
+</div>
+<div class="actions">
+<button class="primary" id="btnNext">Siguiente nivel</button>
+<button class="ghost" id="btnRetry">Reintentar</button>
+<button class="primary hidden" id="btnCertificate">📄 Descargar certificado</button>
+<button class="ghost" id="btnBackToMenu">Menú</button>
+</div>
+</div>
+</div>
+<!-- Modal: Ayuda -->
+<div aria-label="Controles" aria-modal="true" class="modal hidden" id="modalHelp" role="dialog">
+<div class="modal-card">
+<div class="modal-head">
+<div class="modal-title">Controles</div>
+<button class="ghost" id="btnCloseHelp">Cerrar</button>
+</div>
+<div class="modal-body">
+<ul>
+<li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover</li>
+<li><kbd>Shift</kbd> correr (consume energía)</li>
+<li><kbd>Mouse</kbd> mirar (clic en el canvas para activar)</li>
+<li><kbd>Click</kbd> o <kbd>Espacio</kbd> usar herramienta (neutralizar amenaza)</li>
+<li><kbd>E</kbd> interactuar / recoger</li>
+<li><kbd>Tab</kbd> mapa</li>
+<li><kbd>Esc</kbd> pausa</li>
+<li><strong>Móvil:</strong> joystick izquierdo para mover, desliza en el lado derecho para mirar, y usa los botones 🛠️ / E / ⇧ / 🗺️ / ⏸</li>
+</ul>
+<p class="muted">
+                Objetivo típico: recolectar un <strong>token</strong> (respaldo / llave) y llegar al <strong>Servidor de Datos</strong>.
+              </p>
+</div>
+</div>
+</div>
+<!-- Modal: Ajustes -->
+<div aria-label="Ajustes" aria-modal="true" class="modal hidden" id="modalSettings" role="dialog">
+<div class="modal-card">
+<div class="modal-head">
+<div class="modal-title">Ajustes</div>
+<button class="ghost" id="btnCloseSettings">Cerrar</button>
+</div>
+<div class="modal-body">
+<label class="row">
+<span>Sensibilidad del mouse</span>
+<input id="optSensitivity" max="3" min="0.5" step="0.1" type="range" value="1.6"/>
+</label>
+<label class="row">
+<span>Volumen (placeholder)</span>
+<input id="optVolume" max="1" min="0" step="0.05" type="range" value="0.7"/>
+</label>
+<label class="row">
+<span>Mostrar minimapa</span>
+<input checked="" id="optMinimap" type="checkbox"/>
+</label>
+<label class="row">
+<span>Reducir movimiento de cámara</span>
+<input id="optReducedMotion" type="checkbox"/>
+</label>
+<p class="muted small">
+                Nota: no se usan cookies de terceros; los ajustes se guardan localmente (LocalStorage).
+              </p>
+</div>
+</div>
+</div>
+<!-- Overlay: Leaderboard -->
+<div class="overlay hidden" id="leaderboard">
+<div class="panel">
+<h2>Tabla de puntajes (local)</h2>
+<p class="muted">
+              Por defecto se guarda en tu navegador. Opcionalmente puedes conectar un backend (ver README) para ranking global.
+            </p>
+<div class="leaderboard" id="leaderboardList"></div>
+<div class="actions">
+<button class="ghost" id="btnClearScores">Borrar puntajes locales</button>
+<button class="primary" id="btnCloseLeaderboard">Cerrar</button>
+</div>
+</div>
+</div>
+<!-- Overlay: Mapa (Tab) -->
+<div class="mapOverlay hidden" id="mapOverlay">
+<canvas height="420" id="minimapFull" width="420"></canvas>
+<div class="mapHint">Mapa — suelta <kbd>Tab</kbd> para cerrar</div>
+</div>
+<!-- Controles táctiles (móvil/tablet) -->
+<div aria-label="Controles táctiles" class="touch-controls hidden" id="touchControls">
+<div class="touch-left">
+<div aria-label="Joystick de movimiento" class="joy" id="joy">
+<div class="joy-base"></div>
+<div class="joy-knob" id="joyKnob"></div>
+</div>
+<div class="touch-tip">Mover</div>
+</div>
+<div class="touch-right">
+<div aria-label="Panel de mirada" class="lookpad" id="lookPad">
+<div class="look-hint">Desliza para mirar</div>
+</div>
+<div aria-label="Botones táctiles" class="touch-buttons">
+<button class="primary" id="btnTouchShoot" title="Herramienta">🛠️</button>
+<button class="ghost" id="btnTouchInteract" title="Interactuar">E</button>
+<button class="ghost" id="btnTouchRun" title="Correr">⇧</button>
+<button class="ghost" id="btnTouchMap" title="Mapa">🗺️</button>
+<button class="ghost" id="btnTouchFullscreen" title="Pantalla completa">⛶</button><button class="ghost" id="btnTouchPause" title="Pausa">⏸</button>
+</div>
+</div>
+</div>
+</div>
+<aside class="side">
+<div class="card">
+<h3>Historia</h3>
+<p class="muted">
+            Eres <strong>Valentina</strong>, encargada de seguridad de datos en <strong>AndesData S.A.</strong> (Santiago, Chile).
+            Una serie de sabotajes internos y amenazas automatizadas buscan comprometer respaldos y servidores críticos.
+          </p>
+</div>
+<div class="card">
+<h3>Consejos</h3>
+<ul class="muted">
+<li>Mantén la energía para correr cuando una amenaza se acerque.</li>
+<li>Recolecta tokens (respaldo/llave) para abrir el acceso al servidor.</li>
+<li>Neutraliza amenazas desde lejos: la distancia aumenta la precisión.</li>
+</ul>
+</div>
+<div class="card">
+<h3>Implementación</h3>
+<p class="muted small">
+            Motor tipo “Doom clásico” simplificado: raycasting 2.5D en Canvas, sprites y minimapa.
+            Código listo para desplegar como sitio estático.
+          </p>
+</div>
+</aside>
+</main>
+<footer class="footer">
+<span class="muted small">© CyberDoom (demo) — Desarrollado por VibecodingChile y Matías Rojas Faúndez.</span>
+</footer>
+</div>
+<script src="./main.js" type="module"></script>
+
+<script>
+(async () => {
+  if ("serviceWorker" in navigator) {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) await r.unregister();
+    } catch {}
+  }
+  if (window.caches?.keys) {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    } catch {}
+  }
+})();
+</script>
+
+</body>
+</html>
